@@ -1,10 +1,10 @@
 // EDIT THIS FILE to change contact details, prices and property info.
 // Items marked TODO are placeholders. Do not invent details: leave them until confirmed.
 window.SITE = {
-  name: "Your Business Name",            // TODO: business name
-  whatsapp: "27000000000",               // TODO: international format, no + or spaces
+  name: "Stay & Roam",            // TODO: business name
+  whatsapp: "27671224554",               // TODO: international format, no + or spaces
   email: "hello@example.com",            // TODO
-  phone: "+27 00 000 0000",              // TODO
+  phone: "+27 67 122 4554",              // TODO
   location: "Cape Town, South Africa",
   social: { Instagram: "", Facebook: "" }, // leave "" to hide a link
   // Where enquiries are emailed. Create a free form at formspree.io or web3forms.com

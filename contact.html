@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact and enquiries</title>
+<meta name="description" content="Send an enquiry for a stay, vehicle hire or an airport transfer, or message us on WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header id="site-header"></header>
+<main id="main">
+<section class="wrap page-head"><h1>Contact us</h1><p class="muted">Availability is confirmed by us after you send an enquiry.</p></section>
+<section class="wrap section" style="padding-top:1.5rem"><div class="grid2">
+<div>
+<div id="form-status" class="status" role="status" aria-live="polite" hidden></div>
+<form id="enquiry">
+<div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+<fieldset>
+<div class="field"><label for="name">Full name</label><input id="name" name="name" required autocomplete="name"></div>
+<div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" required autocomplete="email"></div>
+<div class="field"><label for="phone">Contact number</label><input id="phone" name="phone" type="tel" required autocomplete="tel"></div>
+<div class="field"><label for="service">Service of interest</label><select id="service" name="service"><option value="accommodation">Accommodation</option><option value="vehicle">Vehicle hire (with driver)</option><option value="transfer">Airport transfer</option></select></div>
+</fieldset>
+
+<fieldset data-group="accommodation">
+<div class="field full"><label for="property">Property</label><select id="property" name="property"></select></div>
+<div class="field"><label for="checkin">Check-in date</label><input id="checkin" name="checkin" type="date" required></div>
+<div class="field"><label for="checkout">Check-out date</label><input id="checkout" name="checkout" type="date" required></div>
+<div class="field"><label for="guests">Number of guests</label><input id="guests" name="guests" type="number" min="1" required></div>
+</fieldset>
+
+<fieldset data-group="vehicle" hidden>
+<div class="field"><label for="v-date">Pickup date</label><input id="v-date" name="vdate" type="date" required></div>
+<div class="field"><label for="v-time">Pickup time</label><input id="v-time" name="vtime" type="time" required></div>
+<div class="field"><label for="v-from">Pickup address</label><input id="v-from" name="vfrom" required></div>
+<div class="field"><label for="v-to">Drop-off address (or "day hire")</label><input id="v-to" name="vto"></div>
+<div class="field"><label for="v-pax">Number of passengers</label><input id="v-pax" name="vpax" type="number" min="1" max="9" required></div>
+<div class="field"><label for="v-days">Number of days</label><input id="v-days" name="vdays" type="number" min="1" value="1"></div>
+</fieldset>
+
+<fieldset data-group="transfer" hidden>
+<div class="field"><label for="t-dir">Direction</label><select id="t-dir" name="tdir"><option>Arrival at the airport</option><option>Departure from the airport</option></select></div>
+<div class="field"><label for="t-date">Date</label><input id="t-date" name="tdate" type="date" required></div>
+<div class="field"><label for="t-time">Time</label><input id="t-time" name="ttime" type="time" required></div>
+<div class="field"><label for="t-flight">Flight number</label><input id="t-flight" name="tflight" required placeholder="e.g. SA 123"></div>
+<div class="field"><label for="t-airline">Airline</label><input id="t-airline" name="tairline"></div>
+<div class="field"><label for="t-addr">Hotel or home address</label><input id="t-addr" name="taddr" required></div>
+<div class="field"><label for="t-pax">Number of passengers</label><input id="t-pax" name="tpax" type="number" min="1" max="9" required></div>
+<div class="field"><label for="t-bags">Number of bags</label><input id="t-bags" name="tbags" type="number" min="0" required></div>
+</fieldset>
+
+<div class="field"><label for="message">Message or special requests</label><textarea id="message" name="message" rows="4"></textarea></div>
+<label class="check"><input type="checkbox" name="consent" required> <span>I agree to my details being used to respond to this enquiry. See the <a href="privacy.html">privacy policy</a>.</span></label>
+<div><button class="btn btn-primary" type="submit">Send enquiry</button></div>
+</form></div>
+<aside><div class="panel"><h2>Prefer to chat?</h2><p>Message us on WhatsApp for a quick reply.</p>
+<div class="actions"><a class="btn btn-primary" href="#" data-wa="Hi, I would like to make an enquiry.">Chat on WhatsApp</a></div>
+<h3 style="margin-top:2rem">Details</h3><ul class="checks" data-contact></ul></div></aside>
+</div></section>
+</main>
+<footer id="site-footer"></footer>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/main.js"></script>
+</body>
+</html>

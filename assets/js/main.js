@@ -39,7 +39,7 @@
   $$("[data-vehicle]").forEach(el => (el.innerHTML = S.vehicle.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")));
   $$("[data-contact]").forEach(el => (el.innerHTML = `<li>Email: <a href="mailto:${esc(S.email)}">${esc(S.email)}</a></li><li>Phone: <a href="tel:${S.phone.replace(/\s/g, "")}">${esc(S.phone)}</a></li><li>Location: ${esc(S.location)}</li>`));
   $$("[data-properties]").forEach(el => (el.innerHTML = S.properties.map(p => `<article>
-      <div class="photo card" role="img" aria-label="${esc(p.name)} photo">Photo placeholder: ${esc(p.name)}</div>
+      ${p.image ? `<div class="photo card has-img"><img src="${esc(p.image)}" alt="${esc(p.imageAlt || p.name)}" loading="lazy"></div>` : `<div class="photo card" role="img" aria-label="${esc(p.name)} photo">Photo placeholder: ${esc(p.name)}</div>`}
       <h3 style="margin-top:1.2rem">${esc(p.name)}</h3><p class="muted small" style="margin:0">${esc(p.area)}</p><p>${esc(p.summary)}</p>
       <div class="actions"><a class="btn btn-primary" href="property.html?p=${p.slug}">View this stay</a>
       <a class="btn btn-ghost" href="${esc(p.airbnb)}" target="_blank" rel="noopener">View on Airbnb</a></div></article>`).join("")));
@@ -60,7 +60,7 @@
     $("#p-summary").textContent = p.summary;
     $("#p-airbnb").href = p.airbnb;
     $("#p-enquire").href = `contact.html?service=accommodation&property=${p.slug}`;
-    $("#p-gallery").innerHTML = [1, 2, 3].map(i => `<div class="photo" role="img" aria-label="Photo ${i}">Photo placeholder ${i}</div>`).join("");
+    $("#p-gallery").innerHTML = [1, 2, 3].map(i => i === 1 && p.image ? `<div class="photo has-img"><img src="${esc(p.image)}" alt="${esc(p.imageAlt || p.name)}"></div>` : `<div class="photo" role="img" aria-label="Photo ${i}">Photo placeholder ${i}</div>`).join("");
   }
 
   /* ---------- enquiry form ---------- */

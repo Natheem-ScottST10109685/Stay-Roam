@@ -1,10 +1,10 @@
 // EDIT THIS FILE to change contact details, prices and property info.
 // Items marked TODO are placeholders. Do not invent details: leave them until confirmed.
 window.SITE = {
-  name: "Your Business Name",            // TODO: business name
-  whatsapp: "27000000000",               // TODO: international format, no + or spaces
-  email: "hello@example.com",            // TODO
-  phone: "+27 00 000 0000",              // TODO
+  name: "Stay & Roam", // site name, used in page titles
+  whatsapp: "27671224554",          
+  email: "natheemscott99@gmail.com",            
+  phone: "+27 67 122 4554",              
   location: "Cape Town, South Africa",
   social: { Instagram: "", Facebook: "" }, // leave "" to hide a link
   // Where enquiries are emailed. Create a free form at formspree.io or web3forms.com
@@ -33,12 +33,13 @@ window.SITE = {
   properties: [
     { slug: "kuils-river", name: "Kuils River Stay", area: "Kuils River, Cape Town",
       summary: "A comfortable base in Kuils River. Photos and full details coming soon.",
-      image: "assets/img/willow.avif",
+      image: "imgs/willow.jpg",
       imageAlt: "Lounge with a cream sofa, marble coffee table and sheer curtains at The Willow Retreat",
       airbnb: "https://www.airbnb.co.za/rooms/1770385009302282486" },
     { slug: "century-city", name: "Century City Stay", area: "Century City, Cape Town",
       summary: "A convenient stay in Century City. Photos and full details coming soon.",
-      image: "assets/img/urban.avif",
+      image: "imgs/Urban.jpg",
+      imagePos: "55% center", // which part of the photo stays visible when cropped
       imageAlt: "Studio with a wooden headboard bed and a mustard loveseat at Urban Comfort Studio",
       airbnb: "https://www.airbnb.co.za/rooms/1411413079916367103" }
   ],

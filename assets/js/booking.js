@@ -8,12 +8,25 @@
   const $ = (s, r = root) => r.querySelector(s);
   const $$ = (s, r = root) => [...r.querySelectorAll(s)];
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const R = n => (n < 0 ? "-" : "") + "R" + Math.abs(Math.round(n)).toLocaleString("en-ZA");
+  const currencyOptions = Object.entries(P.currencies).map(([code, c]) =>
+    `<option value="${code}">${esc(c.label)} (${code})</option>`
+  ).join("");
+  const R = n => {
+    const code = state.currency || "ZAR";
+    const c = P.currencies[code] || P.currencies.ZAR;
+    const amount = Math.abs(n) * c.rate;
+    const formatted = amount.toLocaleString("en-ZA", {
+      minimumFractionDigits: c.decimals,
+      maximumFractionDigits: c.decimals
+    });
+    return (n < 0 ? "-" : "") + c.symbol + formatted;
+  };
   const wa = m => `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(m)}`;
   const AIRPORT = { label: "Cape Town International Airport (CPT)", c: [18.6017, -33.9715] };
   const hasKey = !!P.orsKey;
   const cache = {};                       // address text -> [lon, lat]
-  const state = { tab: "transfer", dir: "arrival", stops: 0 };
+  const state = { tab: "transfer", dir: "arrival", stops: 0, currency: "ZAR" };
+  let lastEstimate = null;
 
   const initialParams = new URLSearchParams(window.location.search);
   if (initialParams.get("tab") === "day") state.tab = "day";
@@ -29,11 +42,13 @@
 
   root.innerHTML = `<div class="bk">
   <div class="bk-head">
-    <div class="bk-tabs" role="tablist" aria-label="Booking type">
-      <button type="button" role="tab" data-tab="transfer" aria-selected="true">Airport transfer</button>
-      <button type="button" role="tab" data-tab="day" aria-selected="false">Chauffeur by the day</button>
+    <div>
+      <div class="bk-tabs" role="tablist" aria-label="Booking type">
+        <button type="button" role="tab" data-tab="transfer" aria-selected="true">Airport transfer</button>
+        <button type="button" role="tab" data-tab="day" aria-selected="false">Chauffeur by the day</button>
+      </div>
     </div>
-    <p class="bk-tag">Private driver &middot; Meet and greet &middot; Instant estimate</p>
+    <div class="bk-currency"><label for="bk-currency">Estimate currency</label><select id="bk-currency" name="bk-currency">${currencyOptions}</select></div>
   </div>
   <form id="bk-form" class="bk-body">
     <div data-panel="transfer">
@@ -109,6 +124,10 @@
     $("#bk-stops").lastElementChild.remove();
     state.stops--;
     sync();
+  });
+  $("#bk-currency").addEventListener("change", e => {
+    state.currency = e.target.value;
+    if (lastEstimate) showResult(lastEstimate.d, lastEstimate.q, lastEstimate.km, lastEstimate.min, false);
   });
   sync();
 
@@ -189,14 +208,15 @@
     }
     return [`Airport transfer (${d.ret ? "return" : "one way"})`, `From: ${d.from}`, `To: ${d.to}`, `Date: ${fmtD(d.date)} at ${d.time}`, ...(d.ret ? [`Return: ${fmtD(d.rdate)} at ${d.rtime}`] : []), `Guests: ${d.guests}, bags: ${d.bags}`];
   }
-  function showResult(d, q, km, min) {
+  function showResult(d, q, km, min, scroll = true) {
+    lastEstimate = { d, q, km, min };
     const it = itinerary(d);
     const hrs = Math.floor(min / 60), mins = Math.round(min % 60);
     const body = q.needsQuote
       ? `<p class="note">${esc(q.reason)} Send the request below and we will reply with a price.</p>`
       : `<p class="muted small">Driving distance about ${Math.ceil(km)} km, about ${hrs ? hrs + " h " : ""}${mins} min of driving.${q.hoursRaised ? ` We raised your booking to ${q.billedHours} hours because the route needs that long.` : ""}</p>
          <div class="table-scroll"><table class="bk-lines"><tbody>${q.lines.map(l => `<tr><td>${esc(l.label)}</td><td>${R(l.amount)}</td></tr>`).join("")}</tbody><tfoot><tr><th>Estimated total</th><th>${R(q.total)}</th></tr></tfoot></table></div>
-         <p class="small muted">Per vehicle, up to 9 passengers. Tolls and parking are not included. This is an estimate. We confirm availability and the final price in writing before you pay.</p>`;
+         <p class="small muted">Per vehicle, up to 9 passengers. Tolls and parking are not included. This is an estimate. Indicative exchange rates are used for foreign currencies; we confirm the final price in writing before you pay.</p>`;
     result.innerHTML = `<div class="bk-res"><h3>Your estimate</h3><ul class="checks small">${it.map(l => `<li>${esc(l)}</li>`).join("")}</ul>${body}
       <h3 style="margin-top:1.8rem">Request this booking</h3>
       <form id="bk-req" class="bk-grid" style="margin-top:1rem">
@@ -210,7 +230,7 @@
         <div class="bk-full"><button class="btn btn-gold" type="submit">Request this booking</button></div>
       </form><div id="bk-status" class="status" role="status" hidden></div></div>`;
     $("#bk-req").addEventListener("submit", ev => sendRequest(ev, d, q, it));
-    result.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (scroll) result.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   async function sendRequest(ev, d, q, it) {
     ev.preventDefault();

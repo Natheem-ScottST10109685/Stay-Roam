@@ -5,6 +5,17 @@ window.PRICING = {
   // addresses and measure driving distance. While empty, the form asks for a distance in km.
   orsKey: "",
 
+  // Currencies shown as alternatives in the booking estimate.
+  // Rates are indicative ZAR-to-currency conversion rates. Update them when confirmed.
+  currencies: {
+    ZAR: { label: "South African rand", symbol: "R", rate: 1, decimals: 0 },
+    USD: { label: "US dollar", symbol: "US$", rate: 0.054, decimals: 2 },
+    EUR: { label: "Euro", symbol: "\u20ac", rate: 0.050, decimals: 2 },
+    GBP: { label: "British pound", symbol: "\u00a3", rate: 0.042, decimals: 2 },
+    KWD: { label: "Kuwaiti dinar", symbol: "KWD ", rate: 0.0167, decimals: 3 },
+    BHD: { label: "Bahraini dinar", symbol: "BHD ", rate: 0.0204, decimals: 3 }
+  },
+
   // ---------- Chauffeur by the day ----------
   dayRate: 1500,        // The vehicle for the day, covering the included hours and km below
   driverFee: 750,       // Added to every chauffeur day because a driver always comes with the vehicle
@@ -57,11 +68,11 @@ window.PRICING = {
       { label: "Driver (every hire is chauffeured)", amount: P.driverFee }
     ];
     const xh = Math.max(0, billed - P.includedHours);
-    if (xh) lines.push({ label: `${xh} extra hour${xh > 1 ? "s" : ""} at R${P.extraHourRate}`, amount: xh * P.extraHourRate });
+    if (xh) lines.push({ label: `${xh} extra hour${xh > 1 ? "s" : ""}`, amount: xh * P.extraHourRate });
     const xk = Math.max(0, k - P.includedKm);
-    if (xk) lines.push({ label: `${xk} extra km at R${P.extraKmRate}`, amount: Math.round((xk * P.extraKmRate) / 10) * 10 });
+    if (xk) lines.push({ label: `${xk} extra km`, amount: Math.round((xk * P.extraKmRate) / 10) * 10 });
     const xs = Math.max(0, stops - P.freeStops);
-    if (xs) lines.push({ label: `${xs} extra stop${xs > 1 ? "s" : ""} at R${P.extraStopFee}`, amount: xs * P.extraStopFee });
+    if (xs) lines.push({ label: `${xs} extra stop${xs > 1 ? "s" : ""}`, amount: xs * P.extraStopFee });
     if (isNight(time)) lines.push({ label: "Early or late start", amount: P.nightFee });
     const total = lines.reduce((s, l) => s + l.amount, 0);
     return { lines, total, km: k, billedHours: billed, hoursRaised: billed > hours };

@@ -58,9 +58,36 @@
     $("#p-name").textContent = p.name;
     $("#p-area").textContent = p.area;
     $("#p-summary").textContent = p.summary;
+    $("#p-summary").style.whiteSpace = "pre-line";
+    $("#p-summary").style.maxWidth = "42rem";
     $("#p-airbnb").href = p.airbnb;
     $("#p-enquire").href = `contact.html?service=accommodation&property=${p.slug}`;
-    $("#p-gallery").innerHTML = [1, 2, 3].map(i => i === 1 && p.image ? `<div class="photo has-img"><img src="${esc(p.image)}" alt="${esc(p.imageAlt || p.name)}"${p.imagePos ? ` style="object-position:${esc(p.imagePos)}"` : ""}></div>` : `<div class="photo" role="img" aria-label="Photo ${i}">Photo placeholder ${i}</div>`).join("");
+    if (p.accommodation) {
+      $("#p-accommodation").textContent = p.accommodation;
+    }
+    if (p.amenities) {
+      $("#p-amenities").innerHTML = `Amenities: ${p.amenities.map(esc).join(", ")}`;
+    }
+    if (p.airportDistance) {
+      $("#p-airport").innerHTML = `Approximate distance to Cape Town International Airport: ${esc(p.airportDistance)}`;
+    }
+    if (p.places?.length) {
+      $("#p-places-section").hidden = false;
+      $("#p-places").innerHTML = p.places.map(place => `<article class="panel" style="margin:0">
+        ${place.image ? `<div class="photo has-img" style="min-height:13rem;margin:-1.6rem -1.6rem 1.2rem"><img src="${esc(place.image)}" alt="${esc(place.name)}" loading="lazy"></div>` : ""}
+        <h3>${esc(place.name)}</h3>
+        <p class="small muted">${esc(place.distance)}</p>
+        <p>${esc(place.description)}</p>
+      </article>`).join("");
+    }
+    const gallery = p.gallery || [p.image, null, null];
+    $("#p-gallery").innerHTML = gallery.map((src, i) => {
+      if (src) {
+        const alt = i === 0 ? (p.imageAlt || p.name) : p.name;
+        return `<div class="photo has-img"><img src="${esc(src)}" alt="${esc(alt)}"${i === 0 && p.imagePos ? ` style="object-position:${esc(p.imagePos)}"` : ""}></div>`;
+      }
+      return `<div class="photo" aria-label="Photo ${i + 1}" aria-hidden="true"></div>`;
+    }).join("");
   }
 
   /* ---------- enquiry form ---------- */

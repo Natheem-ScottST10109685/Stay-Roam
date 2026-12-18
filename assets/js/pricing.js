@@ -8,7 +8,7 @@ window.PRICING = {
   // ---------- Availability: which days the Staria is already booked ----------
   // Easiest: keep a Google Sheet (columns: start, end) and paste its published CSV link here.
   // See the README steps. Dates are inclusive and written YYYY-MM-DD.
-  availabilityCsv: "",
+  availabilityCsv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSiU6f4vT9JYujSbG_G787KLbDLopMFjG9EqMPwZ1KfPV7oteVPhnHjMmR-6RDb71OM8Cvgw0hf3_7Q/pub?gid=0&single=true&output=csv",
   // Or type dates straight in here (used as well as the sheet):
   blockedDates: [
     // { start: "2026-12-29", end: "2027-01-01" },

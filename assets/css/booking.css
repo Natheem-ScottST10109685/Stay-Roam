@@ -1,0 +1,25 @@
+.bk{background:#efe9d6;border-radius:1.2rem;box-shadow:0 14px 40px rgba(41,45,43,.14);overflow:hidden}
+.bk-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:.5rem 1.5rem;padding:1.1rem 1.4rem 0}
+.bk-tabs{display:flex;flex-wrap:wrap;gap:0 1.8rem}
+.bk-tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:.5rem 0;font:700 .8rem var(--body);letter-spacing:.12em;text-transform:uppercase;color:rgba(41,45,43,.65);cursor:pointer}
+.bk-tabs button[aria-selected="true"]{color:var(--charcoal);border-bottom-color:var(--gold)}
+.bk-tag{margin:0 0 .5rem;font-size:.8rem;color:rgba(41,45,43,.65)}
+.bk-body{padding:1.1rem 1.4rem 1.4rem}
+.bk-radios{display:flex;gap:1.5rem;margin-bottom:.9rem;font-size:.95rem}
+.bk-radios label{display:flex;align-items:center;gap:.4rem;cursor:pointer}
+.bk-radios input{width:auto}
+.bk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.8rem;margin-bottom:.8rem}
+.bk-f{display:grid;gap:.25rem;align-content:start}
+.bk-f label,.bk label.bk-lbl{font:700 .7rem var(--body);letter-spacing:.1em;text-transform:uppercase;color:rgba(41,45,43,.75)}
+.bk-f small{font-size:.75rem;color:rgba(41,45,43,.65)}
+.bk input:not([type=radio]):not([type=checkbox]),.bk select,.bk textarea{background:#f7f3e6;border:1px solid rgba(41,45,43,.25);border-radius:.4rem}
+.bk input[readonly]{background:rgba(255,255,255,.4);color:rgba(41,45,43,.8)}
+.bk-swap,.bk-link{background:none;border:0;color:var(--forest);font:600 .75rem var(--body);cursor:pointer;text-decoration:underline;text-underline-offset:3px;letter-spacing:0;text-transform:none}
+.bk-stopbtns{margin:0 0 .8rem}
+.bk-go{width:100%;background:#111;color:var(--gold);letter-spacing:.14em;text-transform:uppercase;border-radius:.4rem;padding:1rem}
+.bk-go:hover{background:#000}
+.bk-res{border-top:1px solid rgba(41,45,43,.15);padding:1.4rem}
+.bk-lines th{background:none;color:var(--charcoal);font-size:1.15rem;border-bottom:0}
+.bk-lines td:last-child,.bk-lines th:last-child{text-align:right;white-space:nowrap}
+.bk-full{grid-column:1/-1}
+@media(max-width:600px){.bk-head,.bk-body,.bk-res{padding-left:1rem;padding-right:1rem}}

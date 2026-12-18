@@ -20,6 +20,7 @@ stays.html              Both stays
 property.html           Detail page for each stay (property.html?p=kuils-river)
 vehicle-hire.html       Chauffeured Staria hire
 airport-transfers.html  Transfer prices and how it works
+book.html               Instant transfer and chauffeur estimates
 about.html              About the business
 contact.html            Enquiry form
 faq.html                Frequently asked questions
@@ -29,6 +30,8 @@ assets/
   css/styles.css        All styling and brand colours
   js/config.js          Business details, prices, properties (edit this most)
   js/main.js            Header, footer, prices, enquiry form logic
+  js/pricing.js         Transfer and chauffeur quote rules
+  js/booking.js         Booking estimate and request form
 ```
 
 ## Change your details

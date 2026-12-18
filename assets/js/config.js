@@ -3,13 +3,13 @@
 window.SITE = {
   name: "Stay & Roam", // site name, used in page titles
   whatsapp: "27671224554",          
-  email: "natheemscott99@gmail.com",            
+  email: "StayAndRoam1@gmail.com",            
   phone: "+27 67 122 4554",              
   location: "Cape Town, South Africa",
   social: { Instagram: "", Facebook: "" }, // leave "" to hide a link
-  // Where enquiries are emailed. Create a free form at formspree.io or web3forms.com
-  // and paste its URL here. While empty, the form hands off to WhatsApp only.
-  formEndpoint: "",
+  // Enquiries are emailed through Web3Forms. Add the access key from web3forms.com.
+  // While empty, the form hands off to WhatsApp only.
+  web3formsKey: "2cdd911c-783c-4190-bad1-cc83974bdb9d",
   // Add genuine reviews only: { quote: "", name: "", source: "Airbnb" }
   testimonials: [],
 
@@ -23,7 +23,7 @@ window.SITE = {
       { band: "80 km and over", examples: "Hermanus, Cape Point, Winelands loops", price: null }
     ],
     extras: [
-      "Night pickups (about 22:00 to 05:00): suggested +R100 to R150",
+      "Night pickups (22:00 to 05:00): R150",
       "Waiting time after the first free 60 minutes: suggested about R150 per hour",
       "Extra stop: suggested R100",
       "Airport parking or access fees: charged at cost"
@@ -39,7 +39,7 @@ window.SITE = {
     { slug: "century-city", name: "Century City Stay", area: "Century City, Cape Town",
       summary: "A convenient stay in Century City. Photos and full details coming soon.",
       image: "imgs/Urban.jpg",
-      imagePos: "55% center", // which part of the photo stays visible when cropped
+      imagePos: "55% center", 
       imageAlt: "Studio with a wooden headboard bed and a mustard loveseat at Urban Comfort Studio",
       airbnb: "https://www.airbnb.co.za/rooms/1411413079916367103" }
   ],

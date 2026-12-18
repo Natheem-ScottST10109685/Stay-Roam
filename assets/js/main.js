@@ -7,7 +7,7 @@
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   /* ---------- header, footer, WhatsApp button ---------- */
-  const links = [["stays.html", "Stays"], ["vehicle-hire.html", "Vehicle hire"], ["airport-transfers.html", "Airport transfers"], ["about.html", "About"], ["contact.html", "Contact"]];
+  const links = [["stays.html", "Stays"], ["vehicle-hire.html", "Vehicle hire"], ["airport-transfers.html", "Airport transfers"], ["book.html", "Book"], ["about.html", "About"], ["contact.html", "Contact"]];
   const here = location.pathname.split("/").pop() || "index.html";
   const nav = links.map(([h, l]) => `<li><a href="${h}"${here === h ? ' aria-current="page"' : ""}>${l}</a></li>`).join("");
   const header = $("#site-header");
@@ -95,12 +95,26 @@
       status.hidden = false;
       status.innerHTML = "<p>Sending your enquiry&hellip;</p>";
       try {
-        if (S.formEndpoint) {
-          const r = await fetch(S.formEndpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ reference: ref, details: text, name: form.elements.name.value, email: form.elements.email.value }) });
-          if (!r.ok) throw new Error("send failed");
+        if (S.web3formsKey) {
+          const r = await fetch("https://api.web3forms.com/submit", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({
+              access_key: S.web3formsKey,
+              subject: `Website enquiry ${ref}`,
+              from_name: S.name,
+              name: form.elements.name.value,
+              email: form.elements.email.value,
+              phone: form.elements.phone.value,
+              reference: ref,
+              details: text
+            })
+          });
+          const result = await r.json();
+          if (!r.ok || result.success !== true) throw new Error("send failed");
         }
         status.innerHTML = `<h3>Enquiry received</h3><p>Your reference is <strong>${ref}</strong>. Availability is not confirmed until we reply.</p>
-          <p>${S.formEndpoint ? "Want a faster reply? " : "Please send it to us on WhatsApp to complete your enquiry. "}</p><div class="actions">${waBtn}</div>
+          <p>${S.web3formsKey ? "Want a faster reply? " : "Please send it to us on WhatsApp to complete your enquiry. "}</p><div class="actions">${waBtn}</div>
           <p class="note small">Bookings are confirmed only once payment has reached our account. Use ${ref} as your payment reference.</p>`;
         form.hidden = true;
         status.scrollIntoView({ behavior: "smooth" });

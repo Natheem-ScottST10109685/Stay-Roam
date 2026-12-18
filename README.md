@@ -93,7 +93,11 @@ Brand colours and fonts are at the top of `assets/css/styles.css`:
 
 ## Payments and bookings
 
-Bookings are enquiry-based. Availability is never shown as confirmed by the site. Confirm a booking only once payment has reached your account, and give each customer their enquiry reference to use as the payment reference. A screenshot of a payment is not proof that the money has arrived.
+Bookings are enquiry-based. The chauffeur-by-the-day calendar reads blocked dates from `assets/js/pricing.js`, and optional Google Sheets CSV availability can be configured there. Availability is never shown as confirmed by the site. Confirm a booking only once payment has reached your account, and give each customer their enquiry reference to use as the payment reference. A screenshot of a payment is not proof that the money has arrived.
+
+## Availability calendar
+
+For a simple setup, add inclusive date ranges to `blockedDates` in `assets/js/pricing.js` using `YYYY-MM-DD` dates. For a Google Sheets CSV, create a sheet with `start` and `end` columns, format both as plain text, and publish the sheet as CSV. Paste the published CSV link into `availabilityCsv` in `assets/js/pricing.js`. The sheet and the manual ranges are both used.
 
 ## Publishing
 
@@ -103,12 +107,12 @@ Any static host works, for example Netlify, Cloudflare Pages, GitHub Pages or a 
 
 - The navigation and footer are added by JavaScript (`main.js`). They do not appear if JavaScript is off, and search engines see less of them. For better search rankings later, copy the header and footer markup directly into each page.
 - `property.html` serves both stays using `?p=` in the address. Separate pages per stay would be better for search engines.
-- The site has no backend, so there is no booking calendar or admin dashboard yet.
+- The site has no backend, instant holds, payment processing or admin dashboard. Blocked dates are cross-referenced manually after payment arrives.
 
 ## Ideas for later
 
 - Online payments (PayFast, Yoco or Ozow)
-- A booking calendar and availability management
+- Automatic availability holds and expiry
 - Automatic flight tracking through a flight-data API (check licensing terms first)
 - An admin dashboard for enquiries and prices
 - Structured data (JSON-LD), a sitemap and `robots.txt` for search engines

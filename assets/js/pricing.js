@@ -5,29 +5,29 @@ window.PRICING = {
   // addresses and measure driving distance. While empty, the form asks for a distance in km.
   orsKey: "",
 
-  // Currencies shown as alternatives in the booking estimate.
-  // Rates are indicative ZAR-to-currency conversion rates. Update them when confirmed.
-  currencies: {
-    ZAR: { label: "South African rand", symbol: "R", rate: 1, decimals: 0 },
-    USD: { label: "US dollar", symbol: "US$", rate: 0.054, decimals: 2 },
-    EUR: { label: "Euro", symbol: "\u20ac", rate: 0.050, decimals: 2 },
-    GBP: { label: "British pound", symbol: "\u00a3", rate: 0.042, decimals: 2 },
-    KWD: { label: "Kuwaiti dinar", symbol: "KWD ", rate: 0.0167, decimals: 3 },
-    BHD: { label: "Bahraini dinar", symbol: "BHD ", rate: 0.0204, decimals: 3 }
-  },
+  // ---------- Availability: which days the Staria is already booked ----------
+  // Easiest: keep a Google Sheet (columns: start, end) and paste its published CSV link here.
+  // See the README steps. Dates are inclusive and written YYYY-MM-DD.
+  availabilityCsv: "",
+  // Or type dates straight in here (used as well as the sheet):
+  blockedDates: [
+    // { start: "2026-12-29", end: "2027-01-01" },
+  ],
 
   // ---------- Chauffeur by the day ----------
   dayRate: 1500,        // The vehicle for the day, covering the included hours and km below
   driverFee: 750,       // Added to every chauffeur day because a driver always comes with the vehicle
-  includedHours: 8,     // The number of hours included in the daily rate
-  includedKm: 150,      // Total km driven across the whole day, all stops included
+  includedHours: 8,     // The number of hours included in each day
+  includedKm: 150,      // Km included per day (all stops included)
   extraHourRate: 250,   // Per hour beyond the included hours
   extraKmRate: 12,      // Per km beyond the included km
-  freeStops: 2,         // Stops between pick-up and the finish that cost nothing extra
+  freeStops: 2,         // Stops per day between pick-up and the finish that cost nothing extra
   extraStopFee: 100,    // Per stop after the free ones
-  dwellMinPerStop: 30,  // Minutes allowed at each stop when working out hours needed
+  dwellMinPerStop: 30,  // Minutes allowed at each stop when working out hours needed (one-day trips)
+  maxDays: 14,          // Longer rentals get a custom quote
   maxHours: 14,         // Longer days get a custom quote
-  maxKm: 400,           // Longer days get a custom quote
+  maxKm: 400,           // Per day. Further gets a custom quote
+  driverOvernightFee: 0, // Charged for each night away on trips of 2+ days. TODO: owner to decide (0 = none)
 
   // ---------- Airport transfers (priced by driving distance, per vehicle) ----------
   transferBands: [      // Up to this many km the price is fixed
@@ -52,30 +52,35 @@ window.PRICING = {
     const h = parseInt(String(t).split(":")[0], 10);
     return h < P.nightTo || h >= P.nightFrom;
   };
+  const s = n => (n > 1 ? "s" : "");
 
   // Chauffeur by the day. The driver fee applies here only, not to airport transfers.
-  // km = total driving distance of the whole route, driveMin = driving time in minutes,
-  // stops = number of stops between pick-up and the finish, hours = hours the client chose.
-  window.priceDay = function ({ km, driveMin, stops, hours, time }) {
+  // km = total driving distance of the whole trip, driveMin = driving time in minutes,
+  // stops = number of stops between pick-up and the finish, hours = hours per day the client chose,
+  // days = number of days hired.
+  window.priceDay = function ({ km, driveMin, stops, hours, time, days = 1 }) {
     const k = Math.ceil(km);
-    const needed = Math.ceil((driveMin + stops * P.dwellMinPerStop) / 60);
-    const billed = Math.max(hours, needed);
-    if (billed > P.maxHours || k > P.maxKm) {
-      return { needsQuote: true, reason: "That is a long day, so we will quote it personally." };
+    const needed = days === 1 ? Math.ceil((driveMin + stops * P.dwellMinPerStop) / 60) : 0;
+    const billed = Math.max(hours, needed);            // hours per day
+    if (billed > P.maxHours || k > P.maxKm * days || days > P.maxDays) {
+      return { needsQuote: true, reason: "That is a long trip, so we will quote it personally." };
     }
+    const forDays = days > 1 ? ` for ${days} days` : "";
+    const perDay = days > 1 ? " per day" : "";
     const lines = [
-      { label: `Vehicle for the day (up to ${P.includedHours} hours and ${P.includedKm} km)`, amount: P.dayRate },
-      { label: "Driver (every hire is chauffeured)", amount: P.driverFee }
+      { label: `Vehicle${forDays} (up to ${P.includedHours} hours and ${P.includedKm} km${perDay})`, amount: P.dayRate * days },
+      { label: `Driver${forDays} (every hire is chauffeured)`, amount: P.driverFee * days }
     ];
-    const xh = Math.max(0, billed - P.includedHours);
-    if (xh) lines.push({ label: `${xh} extra hour${xh > 1 ? "s" : ""}`, amount: xh * P.extraHourRate });
-    const xk = Math.max(0, k - P.includedKm);
-    if (xk) lines.push({ label: `${xk} extra km`, amount: Math.round((xk * P.extraKmRate) / 10) * 10 });
-    const xs = Math.max(0, stops - P.freeStops);
-    if (xs) lines.push({ label: `${xs} extra stop${xs > 1 ? "s" : ""}`, amount: xs * P.extraStopFee });
+    const xh = Math.max(0, billed - P.includedHours) * days;
+    if (xh) lines.push({ label: `${xh} extra hour${s(xh)} at R${P.extraHourRate}`, amount: xh * P.extraHourRate });
+    const xk = Math.max(0, k - P.includedKm * days);
+    if (xk) lines.push({ label: `${xk} extra km at R${P.extraKmRate}`, amount: Math.round((xk * P.extraKmRate) / 10) * 10 });
+    const xs = Math.max(0, stops - P.freeStops * days);
+    if (xs) lines.push({ label: `${xs} extra stop${s(xs)} at R${P.extraStopFee}`, amount: xs * P.extraStopFee });
+    if (days > 1 && P.driverOvernightFee) lines.push({ label: `${days - 1} driver overnight${s(days - 1)} at R${P.driverOvernightFee}`, amount: (days - 1) * P.driverOvernightFee });
     if (isNight(time)) lines.push({ label: "Early or late start", amount: P.nightFee });
-    const total = lines.reduce((s, l) => s + l.amount, 0);
-    return { lines, total, km: k, billedHours: billed, hoursRaised: billed > hours };
+    const total = lines.reduce((t, l) => t + l.amount, 0);
+    return { lines, total, km: k, billedHours: billed, hoursRaised: days === 1 && billed > hours };
   };
 
   // Airport transfer. legs = 1 (one way) or 2 (return). times = pick-up time of each leg.
@@ -93,6 +98,6 @@ window.PRICING = {
     times.slice(0, legs).forEach((t, i) => {
       if (t && isNight(t)) lines.push({ label: `Early or late pick-up${legs === 2 ? ` (trip ${i + 1})` : ""}`, amount: P.nightFee });
     });
-    return { lines, total: lines.reduce((s, l) => s + l.amount, 0), km: k };
+    return { lines, total: lines.reduce((t, l) => t + l.amount, 0), km: k };
   };
 })();

@@ -83,7 +83,7 @@
       <p class="bk-stopbtns"><button type="button" class="bk-link" id="bk-addstop">+ Add a stop</button> <button type="button" class="bk-link" id="bk-delstop" hidden>Remove last stop</button></p>
       <div class="bk-grid">${addr("d-end", "Finish at", "Leave blank to return to pick-up", false)}</div>
     </div>
-    ${hasKey ? "" : `<div class="bk-grid"><div class="bk-f"><label for="bk-manual">Estimated total distance (km)</label><input type="number" id="bk-manual" min="1" step="1" required><small>Address lookup is not switched on yet, so type the distance.</small></div></div>`}
+    ${hasKey ? "" : `<p class="note small">Automatic route pricing is not configured yet. Please contact us for a quote.</p>`}
     <button class="btn btn-primary bk-go" type="submit">Get my price</button>
     <p id="bk-error" class="error" role="alert" hidden></p>
   </form>
@@ -332,6 +332,11 @@
   form.addEventListener("submit", async e => {
     e.preventDefault();
     err.hidden = true;
+    if (!hasKey) {
+      err.textContent = "Automatic route pricing is not configured yet. Please contact us for a quote.";
+      err.hidden = false;
+      return;
+    }
     const isDay = state.tab === "day";
     if (isDay) {
       if (!cal.start) { err.textContent = "Please choose your first day on the calendar."; err.hidden = false; return; }
@@ -360,13 +365,8 @@
         const taken = [d.date, d.ret ? d.rdate : ""].filter(x => x && blocked.has(x));
         if (taken.length) throw new Error(`The vehicle is already booked on ${taken.map(short).join(" and ")}, so we cannot take a transfer then. Please choose another date.`);
       }
-      let km, min;
-      if (hasKey) {
-        const coords = []; for (const el of els) coords.push(await coord(el));
-        ({ km, min } = await route(coords));
-      } else {
-        km = parseFloat(v("bk-manual")); min = (km / P.avgSpeedKmh) * 60;
-      }
+      const coords = []; for (const el of els) coords.push(await coord(el));
+      const { km, min } = await route(coords);
       const q = isDay
         ? window.priceDay({ km, driveMin: min, stops: d.stops.length, hours: d.hours, time: d.time, days: d.days })
         : window.priceTransfer({ km, legs: d.ret ? 2 : 1, times: [d.time, d.rtime] });

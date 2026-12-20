@@ -101,7 +101,9 @@ Chauffeur hires select dates directly on the calendar: choose one date for a one
 
 ## Google Maps pickup suggestions
 
-To enable Google Maps place suggestions for the chauffeur pick-up field, set `googleMapsApiKey` in `assets/js/pricing.js`. The Google Cloud project must have Maps JavaScript API and Places API (New) enabled, with billing configured. Restrict the browser key to your website's HTTP referrers and the APIs it needs. If Maps is unavailable, the form falls back to manual address entry. Automatic route distances still require an OpenRouteService key in `orsKey`.
+To enable Google Maps place suggestions for the chauffeur pick-up field, set `googleMapsApiKey` in `assets/js/pricing.js`. The Google Cloud project must have Maps JavaScript API and Places API (New) enabled, with billing configured. Restrict the browser key to your website's HTTP referrers and the APIs it needs. If Maps is unavailable, the form falls back to manual address entry.
+
+Automatic prices require an OpenRouteService key in `orsKey`. The route includes the pick-up, each stop in order, and the finish (or the pick-up again if no finish is entered). The customer gets the total route distance and final estimate after selecting **Get my price**. Without this key, the form directs customers to contact you instead of accepting a manually entered distance.
 
 ## Publishing
 

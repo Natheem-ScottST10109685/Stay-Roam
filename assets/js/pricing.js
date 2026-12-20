@@ -1,8 +1,8 @@
 // PRICING RULES. Edit the numbers in window.PRICING to change every quote on the site.
 // Amounts are in rand.
 window.PRICING = {
-  // Free key from openrouteservice.org (sign up, then "Request a token"). Used to find
-  // addresses and measure driving distance. While empty, the form asks for a distance in km.
+  // OpenRouteService key for address lookup and automatic driving routes.
+  // Add a key from openrouteservice.org; without one, automatic quotes are unavailable.
   orsKey: "",
   // Optional Google Maps Platform browser key for chauffeur pick-up suggestions.
   googleMapsApiKey: "",
@@ -44,8 +44,7 @@ window.PRICING = {
   // ---------- Both ----------
   nightFee: 150,        // Pick-up before 05:00 or from 22:00, charged per leg
   nightFrom: 22,
-  nightTo: 5,
-  avgSpeedKmh: 45       // Only used to estimate time when you type the km by hand
+  nightTo: 5
 };
 
 (function () {

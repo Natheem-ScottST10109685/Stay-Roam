@@ -97,7 +97,7 @@ Bookings are enquiry-based. The chauffeur-by-the-day calendar reads blocked date
 
 ## Availability calendar
 
-For a simple setup, add inclusive date ranges to `blockedDates` in `assets/js/pricing.js` using `YYYY-MM-DD` dates. For a Google Sheets CSV, create a sheet with `start` and `end` columns, format both as plain text, and publish the sheet as CSV. Paste the published CSV link into `availabilityCsv` in `assets/js/pricing.js`. The sheet and the manual ranges are both used.
+For a simple setup, add inclusive date ranges to `blockedDates` in `assets/js/pricing.js` using `YYYY-MM-DD` dates. For a Google Sheets CSV, create a sheet with `start` and `end` columns, format both as plain text, and publish the sheet as CSV. Dates can be `YYYY-MM-DD` or `DD/MM/YYYY` (ISO format is recommended). Paste the published CSV link into `availabilityCsv` in `assets/js/pricing.js` and make sure the link is publicly accessible and returns the latest CSV. The sheet and the manual ranges are both used.
 
 ## Publishing
 

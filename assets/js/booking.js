@@ -134,17 +134,34 @@
   }
   async function loadAvailability() {
     const add = (a, b) => { const e = b && b >= a ? b : a; for (let d = a, i = 0; d <= e && i < 800; d = addDays(d, 1), i++) blocked.add(d); };
+    const normalizeDate = value => {
+      const date = value.replace(/"/g, "").trim();
+      let year, month, day;
+      const isoDate = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(date);
+      if (isoDate) {
+        [, year, month, day] = isoDate;
+      } else {
+        const localDate = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(date);
+        if (!localDate) return "";
+        [, day, month, year] = localDate;
+      }
+      const y = +year, m = +month, d = +day;
+      const parsed = new Date(Date.UTC(y, m - 1, d));
+      if (y < 1000 || parsed.getUTCFullYear() !== y || parsed.getUTCMonth() !== m - 1 || parsed.getUTCDate() !== d) return "";
+      return `${year.padStart(4, "0")}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+    };
     (P.blockedDates || []).forEach(r => add(r.start, r.end));
     if (P.availabilityCsv) {
       try {
         const r = await fetch(P.availabilityCsv + (P.availabilityCsv.includes("?") ? "&" : "?") + "t=" + Date.now());
         if (!r.ok) throw new Error("bad response");
-        const ok = x => /^\d{4}-\d{2}-\d{2}$/.test(x || "");
         (await r.text()).split(/\r?\n/).forEach(line => {
-          const [a, b] = line.split(",").map(x => x.replace(/"/g, "").trim());
-          if (ok(a)) add(a, ok(b) ? b : a);
+          const [start, end] = line.split(",");
+          const a = normalizeDate(start || ""), b = normalizeDate(end || "");
+          if (a) add(a, b && b >= a ? b : a);
         });
       } catch (x) {
+        console.error("Could not load availability CSV:", x);
         availabilityKnown = false;
         $("#cal-help").textContent = "We could not load live availability. Choose your dates and we will confirm them when we reply.";
       }
@@ -325,7 +342,8 @@
     const text = `Reference: ${ref}\n\n${it.join("\n")}\n\nPrice estimate:\n${breakdown}\n\nName: ${g("q-name")}\nEmail: ${g("q-email")}\nPhone: ${g("q-phone")}${d.type === "transfer" ? "\nFlight: " + g("q-flight") : ""}\nNotes: ${g("q-notes") || "none"}${availabilityKnown ? "" : "\n\nNOTE: live availability could not be loaded for this client, so check the dates before confirming."}`;
     const waBtn = `<a class="btn btn-primary" href="${wa("Hi, I have just requested booking " + ref + ".\n\n" + text)}" target="_blank" rel="noopener">Send this on WhatsApp</a>`;
     const emailSubject = `Booking request ${ref}`;
-    const emailBtn = `<a class="btn btn-primary" href="${esc(`mailto:${S.email}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(text)}`)}">Send this by email</a>`;
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(S.email)}&su=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(text)}`;
+    const emailBtn = `<a class="btn btn-primary" href="${esc(gmailUrl)}" target="_blank" rel="noopener">Open in Gmail</a>`;
     st.hidden = false; st.innerHTML = "<p>Sending your request&hellip;</p>"; b.disabled = true;
     try {
       if (!S.web3formsKey) throw new Error("web3formsKey is empty in config.js");

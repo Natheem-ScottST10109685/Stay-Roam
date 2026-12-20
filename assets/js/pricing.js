@@ -4,6 +4,8 @@ window.PRICING = {
   // Free key from openrouteservice.org (sign up, then "Request a token"). Used to find
   // addresses and measure driving distance. While empty, the form asks for a distance in km.
   orsKey: "",
+  // Optional Google Maps Platform browser key for chauffeur pick-up suggestions.
+  googleMapsApiKey: "",
 
   // ---------- Availability: which days the Staria is already booked ----------
   // Easiest: keep a Google Sheet (columns: start, end) and paste its published CSV link here.

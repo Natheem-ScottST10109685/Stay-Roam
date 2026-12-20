@@ -55,7 +55,7 @@ a {
   max-width: 46rem;
 }
 .section {
-  padding: 4rem 0;
+  padding-block: 4rem;
 }
 .muted {
   color: rgba(41, 45, 43, 0.7);
@@ -241,12 +241,12 @@ a {
   display: grid;
   gap: 3rem;
   align-items: center;
-  padding: 4rem 1.25rem;
+  padding-block: 4rem;
 }
 @media (min-width: 900px) {
   .hero {
     grid-template-columns: 1fr 1fr;
-    padding: 6rem 1.25rem;
+    padding-block: 6rem;
   }
 }
 .hero p.lead {
@@ -379,7 +379,7 @@ a {
   gap: 1.5rem;
   align-items: center;
   justify-content: space-between;
-  padding: 3.5rem 0;
+  padding-block: 3.5rem;
 }
 .cta {
   background: var(--forest);
@@ -397,7 +397,7 @@ a {
 
 /* page header, lists, tables */
 .page-head {
-  padding: 4rem 0 1rem;
+  padding-block: 4rem 1rem;
 }
 .checks {
   padding-left: 1.2rem;

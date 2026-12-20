@@ -97,7 +97,11 @@ Bookings are enquiry-based. The chauffeur-by-the-day calendar reads blocked date
 
 ## Availability calendar
 
-For a simple setup, add inclusive date ranges to `blockedDates` in `assets/js/pricing.js` using `YYYY-MM-DD` dates. For a Google Sheets CSV, create a sheet with `start` and `end` columns, format both as plain text, and publish the sheet as CSV. Dates can be `YYYY-MM-DD` or `DD/MM/YYYY` (ISO format is recommended). Paste the published CSV link into `availabilityCsv` in `assets/js/pricing.js` and make sure the link is publicly accessible and returns the latest CSV. The sheet and the manual ranges are both used.
+Chauffeur hires select dates directly on the calendar: choose one date for a one-day hire, or choose a start date and a later end date for multiple days. For a simple setup, add inclusive date ranges to `blockedDates` in `assets/js/pricing.js` using `YYYY-MM-DD` dates. For a Google Sheets CSV, create a sheet with `start` and `end` columns, format both as plain text, and publish the sheet as CSV. Dates can be `YYYY-MM-DD` or `DD/MM/YYYY` (ISO format is recommended). Paste the published CSV link into `availabilityCsv` in `assets/js/pricing.js` and make sure the link is publicly accessible and returns the latest CSV. The sheet and the manual ranges are both used.
+
+## Google Maps pickup suggestions
+
+To enable Google Maps place suggestions for the chauffeur pick-up field, set `googleMapsApiKey` in `assets/js/pricing.js`. The Google Cloud project must have Maps JavaScript API and Places API (New) enabled, with billing configured. Restrict the browser key to your website's HTTP referrers and the APIs it needs. If Maps is unavailable, the form falls back to manual address entry. Automatic route distances still require an OpenRouteService key in `orsKey`.
 
 ## Publishing
 

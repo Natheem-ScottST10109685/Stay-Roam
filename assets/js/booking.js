@@ -12,6 +12,7 @@
   const wa = m => `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(m)}`;
   const AIRPORT = { label: "Cape Town International Airport (CPT)", c: [18.6017, -33.9715] };
   const hasKey = !!P.orsKey;
+  const hasGoogleMapsKey = !!P.googleMapsApiKey;
   const cache = {};                       // address text -> [lon, lat]
   const state = { tab: "transfer", dir: "arrival", stops: 0 };
 
@@ -26,7 +27,7 @@
   const todayIso = iso(new Date(Date.now() - new Date().getTimezoneOffset() * 60000)); // today in the visitor's own timezone
   const blocked = new Set();              // every day the Staria is already booked
   let availabilityKnown = true;
-  const cal = { y: +todayIso.slice(0, 4), m: +todayIso.slice(5, 7) - 1, start: "" };
+  const cal = { y: +todayIso.slice(0, 4), m: +todayIso.slice(5, 7) - 1, start: "", end: "" };
 
   const rng = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
   const times = [];
@@ -35,6 +36,9 @@
     `<div class="bk-f"><label for="${id}">${label}</label><select id="${id}" name="${id}" required><option value="">${ph}</option>${items.map(v => `<option value="${v}">${fmt(v)}</option>`).join("")}</select></div>`;
   const addr = (id, label, ph, req = true) =>
     `<div class="bk-f"><label for="${id}">${label}</label><input id="${id}" name="${id}" data-addr autocomplete="off" list="dl-${id}" placeholder="${ph}" ${req ? "required" : ""}><datalist id="dl-${id}"></datalist></div>`;
+  const pickupAddr = (id, label, ph) => hasGoogleMapsKey
+    ? `<div class="bk-f"><label for="${id}-map">${label}</label><gmp-place-autocomplete id="${id}-map" class="bk-google-place" placeholder="${ph}" description="Select your ${label.toLowerCase()} location."></gmp-place-autocomplete><input type="hidden" id="${id}" name="${id}" data-addr><datalist id="dl-${id}"></datalist><p id="bk-maps-error" class="small error" role="status" hidden></p></div>`
+    : addr(id, label, ph);
   const when = p => `<div class="bk-f"><label for="${p}-date">Date</label><input type="date" id="${p}-date" name="${p}-date" required></div>${sel(p + "-time", "Time", times)}`;
 
   root.innerHTML = `<div class="bk">
@@ -63,15 +67,15 @@
     <div data-panel="day" hidden>
       <div class="bk-grid">
         <div class="bk-f bk-full">
-          <label id="cal-label">Pick-up date</label>
+          <label id="cal-label">Pick-up and return dates</label>
           <div id="cal" class="cal" role="group" aria-labelledby="cal-label"></div>
-          <p id="cal-help" class="small muted" aria-live="polite">Choose a start date, then set the trip length in “Number of days” below to highlight all dates in your trip.</p>
+          <p id="cal-help" class="small muted" aria-live="polite">Choose your first day on the calendar. Choose a later day for a range of up to ${P.maxDays} days, or continue with one day.</p>
           <input type="hidden" id="d-date" name="d-date">
+          <input type="hidden" id="d-days" name="d-days" value="1">
         </div>
-        <div class="bk-f"><label for="d-days">Number of days</label><select id="d-days" name="d-days" required><option value="">Select</option>${rng(1, P.maxDays).map(v => `<option value="${v}">${v}${v === 1 ? " day" : " days"}</option>`).join("")}</select><small>Choose how many consecutive days you need; the calendar will highlight them starting from your selected date.</small></div>
         ${sel("d-time", "Pick-up time", times)}
         ${sel("d-hours", "Hours per day", rng(4, P.maxHours), "Select", v => v + " hours")}
-        ${addr("d-pickup", "Pick-up", "Hotel, villa or address")}
+        ${pickupAddr("d-pickup", "Pick-up", "Search for a pick-up location")}
         ${sel("d-guests", "Guests", rng(1, 9))}
         ${sel("d-bags", "Bags", rng(0, 15))}
       </div>
@@ -103,9 +107,10 @@
     for (let d = 1; d <= dim; d++) {
       const s = iso(new Date(Date.UTC(y, m, d)));
       const past = s < todayIso, bk = blocked.has(s), inR = range.includes(s);
-      const cls = ["cal-d", bk ? "cal-x" : "", inR ? (bk ? "cal-bad" : "cal-sel") : "", s === cal.start ? "cal-start" : ""].join(" ").trim();
-      const label = `${nice(s)}${bk ? ", booked" : past ? ", past" : ", available"}`;
-      cells += `<button type="button" class="${cls}" data-d="${s}" aria-label="${label}" aria-pressed="${s === cal.start}"${past || bk ? " disabled" : ""}>${d}</button>`;
+      const tooLong = cal.start && !cal.end && s > addDays(cal.start, P.maxDays - 1);
+      const cls = ["cal-d", bk ? "cal-x" : "", inR ? (bk ? "cal-bad" : "cal-sel") : "", s === cal.start ? "cal-start" : "", cal.end && s === cal.end ? "cal-end" : ""].join(" ").trim();
+      const label = `${nice(s)}${bk ? ", booked" : past ? ", past" : tooLong ? `, exceeds the ${P.maxDays}-day limit` : ", available"}${inR ? ", selected" : ""}`;
+      cells += `<button type="button" class="${cls}" data-d="${s}" aria-label="${label}" aria-pressed="${inR}"${past || bk || tooLong ? " disabled" : ""}>${d}</button>`;
     }
     return `<div class="cal-m"><h4>${title}</h4><div class="cal-w">${["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map(x => `<span>${x}</span>`).join("")}</div><div class="cal-g">${cells}</div></div>`;
   }
@@ -121,15 +126,17 @@
   // Returns true when the chosen dates are all free. Also updates the message under the calendar.
   function checkRange() {
     const help = $("#cal-help");
-    if (!cal.start) { help.textContent = "Choose a start date, then set the trip length in “Number of days” below to highlight all dates in your trip."; return false; }
+    if (!cal.start) { help.textContent = `Choose your first day on the calendar. Choose a later day for a range of up to ${P.maxDays} days, or continue with one day.`; return false; }
     const bad = conflicts(), n = daysWanted(), end = addDays(cal.start, n - 1);
     if (bad.length) {
-      help.textContent = `Not available: ${bad.map(short).join(", ")}. Please choose other dates or fewer days.`;
+      help.textContent = `Not available: ${bad.map(short).join(", ")}. Please choose a different date range.`;
       help.className = "small error";
       return false;
     }
     help.className = "small muted";
-    help.textContent = `${n} day${n > 1 ? "s" : ""}: ${nice(cal.start)}${n > 1 ? " to " + nice(end) : ""}. These days are free.`;
+    help.textContent = n > 1
+      ? `${n} days: ${nice(cal.start)} to ${nice(end)}. These days are free.`
+      : `1 day: ${nice(cal.start)}. ${cal.end ? "This day is free." : "Choose a later day to extend your hire, or continue with one day."}`;
     return true;
   }
   async function loadAvailability() {
@@ -175,12 +182,19 @@
       const d = new Date(Date.UTC(cal.y, cal.m + +nav.dataset.cal, 1));
       cal.y = d.getUTCFullYear(); cal.m = d.getUTCMonth(); renderCal();
     } else if (day && !day.disabled) {
-      cal.start = day.dataset.d;
+      const selectedDate = day.dataset.d;
+      if (!cal.start || cal.end || selectedDate < cal.start) {
+        cal.start = selectedDate;
+        cal.end = "";
+      } else {
+        cal.end = selectedDate;
+      }
       $("#d-date").value = cal.start;
+      const lastDay = cal.end || cal.start;
+      $("#d-days").value = String(Math.round((Date.parse(lastDay + "T00:00:00Z") - Date.parse(cal.start + "T00:00:00Z")) / 86400000) + 1);
       renderCal(); checkRange();
     }
   });
-  $("#d-days").addEventListener("change", () => { renderCal(); checkRange(); });
 
   /* ----- tabs, direction, return, stops ----- */
   function sync() {
@@ -222,6 +236,64 @@
   sync();
   renderCal();
   loadAvailability();
+  loadGoogleMapsPlaces();
+
+  async function loadGoogleMapsPlaces() {
+    if (!hasGoogleMapsKey) return;
+    try {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(P.googleMapsApiKey)}&loading=async&v=weekly`;
+        script.async = true;
+        script.onerror = () => reject(new Error("Google Maps JavaScript API failed to load."));
+        script.onload = resolve;
+        document.head.appendChild(script);
+      });
+      await window.google.maps.importLibrary("places");
+      await customElements.whenDefined("gmp-place-autocomplete");
+      const picker = $("#d-pickup-map");
+      const pickup = $("#d-pickup");
+      picker.includedRegionCodes = ["za"];
+      picker.locationBias = { north: -33.5, south: -34.5, east: 19.2, west: 18 };
+      let selectedText = "";
+      picker.addEventListener("input", () => {
+        setTimeout(() => {
+          if (picker.value !== selectedText) pickup.value = "";
+        }, 0);
+      });
+      picker.addEventListener("gmp-select", async event => {
+        pickup.value = "";
+        try {
+          const place = event.placePrediction.toPlace();
+          await place.fetchFields({ fields: ["formattedAddress", "location"] });
+          if (!place.formattedAddress || !place.location) {
+            throw new Error("The selected place did not include an address and location.");
+          }
+          selectedText = picker.value;
+          pickup.value = place.formattedAddress;
+          cache[pickup.value] = [place.location.lng(), place.location.lat()];
+          $("#bk-maps-error").hidden = true;
+        } catch (error) {
+          console.error("Could not read the selected Google Maps location:", error);
+          $("#bk-maps-error").textContent = "We could not use that location. Please select another suggestion.";
+          $("#bk-maps-error").hidden = false;
+        }
+      });
+    } catch (error) {
+      console.error("Could not load Google Maps pickup suggestions:", error);
+      const picker = $("#d-pickup-map");
+      const pickup = $("#d-pickup");
+      picker.hidden = true;
+      pickup.type = "text";
+      pickup.hidden = false;
+      pickup.required = true;
+      pickup.placeholder = "Hotel, villa or address";
+      pickup.setAttribute("list", "dl-d-pickup");
+      $("#d-pickup-map").previousElementSibling.setAttribute("for", "d-pickup");
+      $("#bk-maps-error").textContent = "Google Maps suggestions could not be loaded. Enter your pick-up address manually.";
+      $("#bk-maps-error").hidden = false;
+    }
+  }
 
   /* ----- address suggestions and distance (OpenRouteService) ----- */
   let timer;
@@ -263,7 +335,14 @@
     const isDay = state.tab === "day";
     if (isDay) {
       if (!cal.start) { err.textContent = "Please choose your first day on the calendar."; err.hidden = false; return; }
-      if (!checkRange()) { err.textContent = "Some of those days are already booked. Please choose other dates or fewer days."; err.hidden = false; return; }
+      if (!checkRange()) { err.textContent = "Some of those days are already booked. Please choose a different date range."; err.hidden = false; return; }
+      if (!$("#d-pickup").value.trim()) {
+        err.textContent = $("#d-pickup-map") && !$("#d-pickup-map").hidden
+          ? "Choose a pick-up location from the Google Maps suggestions."
+          : "Enter a pick-up address.";
+        err.hidden = false;
+        return;
+      }
     }
     if (!form.reportValidity()) return;
     const btn = $(".bk-go");

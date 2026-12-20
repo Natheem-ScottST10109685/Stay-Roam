@@ -2,7 +2,7 @@
   background: #efe9d6;
   border-radius: 1.2rem;
   box-shadow: 0 14px 40px rgba(41, 45, 43, 0.14);
-  overflow: hidden;
+  overflow: visible;
 }
 .bk-head {
   display: flex;
@@ -89,9 +89,44 @@
   background: rgba(255, 255, 255, 0.4);
   color: rgba(41, 45, 43, 0.8);
 }
-.bk-google-place {
+.bk-f:focus-within {
+  position: relative;
+  z-index: 10;
+}
+.bk-autocomplete {
+  position: relative;
+}
+.bk-suggestions {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 16rem;
+  overflow-y: auto;
+  background: #f7f3e6;
+  border: 1px solid rgba(41, 45, 43, 0.25);
+  border-radius: 0.4rem;
+  box-shadow: 0 8px 20px rgba(41, 45, 43, 0.16);
+}
+.bk-suggestion {
   display: block;
   width: 100%;
+  padding: 0.65rem 0.8rem;
+  border: 0;
+  border-bottom: 1px solid rgba(41, 45, 43, 0.1);
+  background: transparent;
+  color: var(--charcoal);
+  font: 400 0.9rem/1.45 var(--body);
+  text-align: left;
+  cursor: pointer;
+}
+.bk-suggestion:last-child {
+  border-bottom: 0;
+}
+.bk-suggestion:hover,
+.bk-suggestion[aria-selected="true"] {
+  background: rgba(197, 164, 109, 0.35);
 }
 .bk-swap,
 .bk-link {

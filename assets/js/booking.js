@@ -12,8 +12,22 @@
   const wa = m => `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(m)}`;
   const AIRPORT = { label: "Cape Town International Airport (CPT)", c: [18.6017, -33.9715] };
   const hasKey = !!P.orsKey;
-  const hasGoogleMapsKey = !!P.googleMapsApiKey;
+  const hasGeoapifyKey = !!(P.geoapifyApiKey && P.geoapifyApiKey.trim());
+  const geoapifyUrl = (endpoint, text, limit) => {
+    const params = new URLSearchParams({
+      text,
+      filter: "countrycode:za",
+      limit: String(limit),
+      bias: "proximity:18.4241,-33.9249",
+      apiKey: P.geoapifyApiKey.trim()
+    });
+    return `https://api.geoapify.com/v1/geocode/${endpoint}?${params}`;
+  };
   const cache = {};                       // address text -> [lon, lat]
+  const validCoordinates = coordinates =>
+    Array.isArray(coordinates) && coordinates.length >= 2 &&
+    Number.isFinite(coordinates[0]) && Number.isFinite(coordinates[1]) &&
+    Math.abs(coordinates[0]) <= 180 && Math.abs(coordinates[1]) <= 90;
   const state = { tab: "transfer", dir: "arrival", stops: 0 };
 
   const initialParams = new URLSearchParams(window.location.search);
@@ -36,9 +50,8 @@
     `<div class="bk-f"><label for="${id}">${label}</label><select id="${id}" name="${id}" required><option value="">${ph}</option>${items.map(v => `<option value="${v}">${fmt(v)}</option>`).join("")}</select></div>`;
   const addr = (id, label, ph, req = true) =>
     `<div class="bk-f"><label for="${id}">${label}</label><input id="${id}" name="${id}" data-addr autocomplete="off" list="dl-${id}" placeholder="${ph}" ${req ? "required" : ""}><datalist id="dl-${id}"></datalist></div>`;
-  const pickupAddr = (id, label, ph) => hasGoogleMapsKey
-    ? `<div class="bk-f"><label for="${id}-map">${label}</label><gmp-place-autocomplete id="${id}-map" class="bk-google-place" placeholder="${ph}" description="Select your ${label.toLowerCase()} location."></gmp-place-autocomplete><input type="hidden" id="${id}" name="${id}" data-addr><datalist id="dl-${id}"></datalist><p id="bk-maps-error" class="small error" role="status" hidden></p></div>`
-    : addr(id, label, ph);
+  const pickupAddr = (id, label, ph) =>
+    `<div class="bk-f bk-pickup"><label for="${id}">${label}</label><div class="bk-autocomplete"><input id="${id}" name="${id}" data-addr autocomplete="off" placeholder="${ph}" required role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="${id}-suggestions"><div id="${id}-suggestions" class="bk-suggestions" role="listbox" aria-label="${label} suggestions" hidden></div></div><p id="${id}-suggestions-status" class="small muted" role="status" aria-live="polite"${hasGeoapifyKey ? " hidden" : ""}>${hasGeoapifyKey ? "" : "Address suggestions are unavailable. You can still enter your address manually."}</p></div>`;
   const when = p => `<div class="bk-f"><label for="${p}-date">Date</label><input type="date" id="${p}-date" name="${p}-date" required></div>${sel(p + "-time", "Time", times)}`;
 
   root.innerHTML = `<div class="bk">
@@ -236,92 +249,177 @@
   sync();
   renderCal();
   loadAvailability();
-  loadGoogleMapsPlaces();
-
-  async function loadGoogleMapsPlaces() {
-    if (!hasGoogleMapsKey) return;
-    try {
-      await new Promise((resolve, reject) => {
-        const script = document.createElement("script");
-        script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(P.googleMapsApiKey)}&loading=async&v=weekly`;
-        script.async = true;
-        script.onerror = () => reject(new Error("Google Maps JavaScript API failed to load."));
-        script.onload = resolve;
-        document.head.appendChild(script);
-      });
-      await window.google.maps.importLibrary("places");
-      await customElements.whenDefined("gmp-place-autocomplete");
-      const picker = $("#d-pickup-map");
-      const pickup = $("#d-pickup");
-      picker.includedRegionCodes = ["za"];
-      picker.locationBias = { north: -33.5, south: -34.5, east: 19.2, west: 18 };
-      let selectedText = "";
-      picker.addEventListener("input", () => {
-        setTimeout(() => {
-          if (picker.value !== selectedText) pickup.value = "";
-        }, 0);
-      });
-      picker.addEventListener("gmp-select", async event => {
-        pickup.value = "";
-        try {
-          const place = event.placePrediction.toPlace();
-          await place.fetchFields({ fields: ["formattedAddress", "location"] });
-          if (!place.formattedAddress || !place.location) {
-            throw new Error("The selected place did not include an address and location.");
-          }
-          selectedText = picker.value;
-          pickup.value = place.formattedAddress;
-          cache[pickup.value] = [place.location.lng(), place.location.lat()];
-          $("#bk-maps-error").hidden = true;
-        } catch (error) {
-          console.error("Could not read the selected Google Maps location:", error);
-          $("#bk-maps-error").textContent = "We could not use that location. Please select another suggestion.";
-          $("#bk-maps-error").hidden = false;
-        }
-      });
-    } catch (error) {
-      console.error("Could not load Google Maps pickup suggestions:", error);
-      const picker = $("#d-pickup-map");
-      const pickup = $("#d-pickup");
-      picker.hidden = true;
-      pickup.type = "text";
-      pickup.hidden = false;
-      pickup.required = true;
-      pickup.placeholder = "Hotel, villa or address";
-      pickup.setAttribute("list", "dl-d-pickup");
-      $("#d-pickup-map").previousElementSibling.setAttribute("for", "d-pickup");
-      $("#bk-maps-error").textContent = "Google Maps suggestions could not be loaded. Enter your pick-up address manually.";
-      $("#bk-maps-error").hidden = false;
+  /* ----- chauffeur pickup suggestions (Geoapify) ----- */
+  const pickup = $("#d-pickup");
+  const pickupList = $("#d-pickup-suggestions");
+  const pickupStatus = $("#d-pickup-suggestions-status");
+  let pickupTimer, pickupRequest = 0, pickupResults = [], pickupActive = -1;
+  const closePickupSuggestions = () => {
+    clearTimeout(pickupTimer);
+    pickupRequest++;
+    pickupResults = [];
+    pickupList.hidden = true;
+    pickup.setAttribute("aria-expanded", "false");
+    pickup.removeAttribute("aria-activedescendant");
+    pickupActive = -1;
+  };
+  function showPickupSuggestions(features) {
+    pickupResults = features;
+    pickupActive = -1;
+    pickupList.innerHTML = features.map((feature, i) =>
+      `<button type="button" class="bk-suggestion" role="option" id="d-pickup-option-${i}" aria-selected="false" data-index="${i}">${esc(feature.properties.formatted)}</button>`
+    ).join("");
+    pickupList.hidden = features.length === 0;
+    pickup.setAttribute("aria-expanded", String(features.length > 0));
+  }
+  function selectPickupSuggestion(index) {
+    const feature = pickupResults[index];
+    if (!feature) return;
+    const address = feature.properties.formatted;
+    const coordinates = feature.geometry && feature.geometry.coordinates;
+    if (!address || !validCoordinates(coordinates)) {
+      pickupStatus.textContent = "We could not use that suggestion. Enter your address manually.";
+      pickupStatus.hidden = false;
+      closePickupSuggestions();
+      return;
     }
+    pickup.value = address;
+    cache[address] = [coordinates[0], coordinates[1]];
+    pickupStatus.textContent = "";
+    pickupStatus.hidden = true;
+    closePickupSuggestions();
+  }
+  if (hasGeoapifyKey) {
+    root.addEventListener("input", e => {
+      if (e.target !== pickup) return;
+      clearTimeout(pickupTimer);
+      const request = ++pickupRequest;
+      const query = pickup.value.trim();
+      showPickupSuggestions([]);
+      if (query.length < 2) {
+        pickupStatus.textContent = "";
+        pickupStatus.hidden = true;
+        return;
+      }
+      pickupStatus.textContent = "";
+      pickupStatus.hidden = true;
+      pickupTimer = setTimeout(async () => {
+        try {
+          const response = await fetch(geoapifyUrl("autocomplete", query, 5));
+          if (!response.ok) throw new Error(`Geoapify returned HTTP ${response.status}.`);
+          const data = await response.json();
+          if (request !== pickupRequest) return;
+          const features = (data.features || []).filter(feature =>
+            feature.properties && feature.properties.formatted &&
+            Array.isArray(feature.geometry && feature.geometry.coordinates)
+          );
+          showPickupSuggestions(features);
+          if (!features.length) {
+            pickupStatus.textContent = "No address suggestions found. You can still enter the address manually.";
+            pickupStatus.hidden = false;
+          }
+        } catch (error) {
+          if (request !== pickupRequest) return;
+          console.error("Could not load Geoapify pickup suggestions:", error);
+          showPickupSuggestions([]);
+          pickupStatus.textContent = "Address suggestions are unavailable. You can still enter your address manually.";
+          pickupStatus.hidden = false;
+        }
+      }, 400);
+    });
+    pickup.addEventListener("keydown", e => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (!pickupResults.length) return;
+        e.preventDefault();
+        pickupActive = pickupActive < 0
+          ? (e.key === "ArrowDown" ? 0 : pickupResults.length - 1)
+          : (pickupActive + (e.key === "ArrowDown" ? 1 : -1) + pickupResults.length) % pickupResults.length;
+        const options = $$(".bk-suggestion", pickupList);
+        options.forEach((option, i) => option.setAttribute("aria-selected", String(i === pickupActive)));
+        pickup.setAttribute("aria-activedescendant", `d-pickup-option-${pickupActive}`);
+        options[pickupActive].scrollIntoView({ block: "nearest" });
+      } else if (e.key === "Enter" && pickupActive >= 0) {
+        e.preventDefault();
+        selectPickupSuggestion(pickupActive);
+      } else if (e.key === "Escape") {
+        closePickupSuggestions();
+      }
+    });
+    pickupList.addEventListener("mousedown", e => e.preventDefault());
+    pickupList.addEventListener("click", e => {
+      const option = e.target.closest("[data-index]");
+      if (option) selectPickupSuggestion(+option.dataset.index);
+    });
+    document.addEventListener("pointerdown", e => {
+      if (!e.target.closest(".bk-autocomplete")) closePickupSuggestions();
+    });
   }
 
-  /* ----- address suggestions and distance (OpenRouteService) ----- */
-  let timer;
+  /* ----- address suggestions and geocoding (Geoapify) ----- */
+  const addressTimers = new WeakMap(), addressRequests = new WeakMap();
   root.addEventListener("input", e => {
     const el = e.target;
-    if (!hasKey || !el.matches("[data-addr]") || el.readOnly) return;
-    clearTimeout(timer);
-    const q = el.value.trim();
-    if (q.length < 4) return;
-    timer = setTimeout(async () => {
+    if (!hasGeoapifyKey || !el.matches("[data-addr]") || el.readOnly || el === pickup) return;
+    clearTimeout(addressTimers.get(el));
+    const request = (addressRequests.get(el) || 0) + 1;
+    addressRequests.set(el, request);
+    const query = el.value.trim();
+    const list = document.getElementById(el.getAttribute("list"));
+    if (!list) return;
+    if (query.length < 2) {
+      list.innerHTML = "";
+      return;
+    }
+    addressTimers.set(el, setTimeout(async () => {
       try {
-        const r = await fetch(`https://api.openrouteservice.org/geocode/autocomplete?api_key=${P.orsKey}&text=${encodeURIComponent(q)}&boundary.country=ZA&focus.point.lon=18.42&focus.point.lat=-33.92&size=5`);
-        const j = await r.json();
-        $("#" + el.getAttribute("list")).innerHTML = (j.features || []).map(f => { cache[f.properties.label] = f.geometry.coordinates; return `<option value="${esc(f.properties.label)}">`; }).join("");
-      } catch (x) { /* suggestions are optional */ }
-    }, 400);
+        const response = await fetch(geoapifyUrl("autocomplete", query, 5));
+        if (!response.ok) throw new Error(`Geoapify returned HTTP ${response.status}.`);
+        const data = await response.json();
+        if (addressRequests.get(el) !== request) return;
+        const features = (data.features || []).filter(feature =>
+          feature.properties && feature.properties.formatted &&
+          validCoordinates(feature.geometry && feature.geometry.coordinates)
+        );
+        list.innerHTML = features.map(feature => {
+          const label = feature.properties.formatted;
+          cache[label] = feature.geometry.coordinates;
+          return `<option value="${esc(label)}">`;
+        }).join("");
+      } catch (error) {
+        if (addressRequests.get(el) !== request) return;
+        console.error("Could not load Geoapify address suggestions:", error);
+        list.innerHTML = "";
+      }
+    }, 400));
   });
   async function coord(el) {
     const v = el.value.trim();
     if (v === AIRPORT.label) return AIRPORT.c;
-    if (cache[v]) return cache[v];
-    const r = await fetch(`https://api.openrouteservice.org/geocode/search?api_key=${P.orsKey}&text=${encodeURIComponent(v)}&boundary.country=ZA&focus.point.lon=18.42&focus.point.lat=-33.92&size=1`);
+    const cached = cache[v];
+    if (validCoordinates(cached)) return cached;
+    if (!hasGeoapifyKey) throw new Error("Address lookup is unavailable. Please contact us for a quote.");
+    let r;
+    try {
+      r = await fetch(geoapifyUrl("search", v, 1));
+    } catch (error) {
+      console.error("Could not reach Geoapify address lookup:", error);
+      throw new Error("We could not reach address lookup. Check the Geoapify key, its allowed domains, and your connection.");
+    }
+    if (!r.ok) throw new Error(`Address lookup failed (Geoapify HTTP ${r.status}).`);
     const j = await r.json();
     if (!j.features || !j.features.length) throw new Error(`We could not find "${v}". Try adding the suburb.`);
-    return (cache[v] = j.features[0].geometry.coordinates);
+    const coordinates = j.features[0].geometry.coordinates;
+    if (!validCoordinates(coordinates)) throw new Error(`We could not use the location found for "${v}". Try another address.`);
+    return (cache[v] = coordinates);
   }
   async function route(coords) {
-    const r = await fetch("https://api.openrouteservice.org/v2/directions/driving-car", { method: "POST", headers: { Authorization: P.orsKey, "Content-Type": "application/json" }, body: JSON.stringify({ coordinates: coords }) });
+    let r;
+    try {
+      r = await fetch("https://api.heigit.org/openrouteservice/v2/directions/driving-car", { method: "POST", headers: { Authorization: P.orsKey, "Content-Type": "application/json" }, body: JSON.stringify({ coordinates: coords }) });
+    } catch (error) {
+      console.error("Could not reach OpenRouteService directions:", error);
+      throw new Error("We could not reach OpenRouteService to calculate the route. Check the ORS key, quota, and your connection.");
+    }
     const j = await r.json();
     if (!r.ok || !j.routes || !j.routes.length) throw new Error("We could not work out the route. Please check the addresses.");
     const s = j.routes[0].summary;
@@ -342,9 +440,7 @@
       if (!cal.start) { err.textContent = "Please choose your first day on the calendar."; err.hidden = false; return; }
       if (!checkRange()) { err.textContent = "Some of those days are already booked. Please choose a different date range."; err.hidden = false; return; }
       if (!$("#d-pickup").value.trim()) {
-        err.textContent = $("#d-pickup-map") && !$("#d-pickup-map").hidden
-          ? "Choose a pick-up location from the Google Maps suggestions."
-          : "Enter a pick-up address.";
+        err.textContent = "Enter a pick-up address.";
         err.hidden = false;
         return;
       }

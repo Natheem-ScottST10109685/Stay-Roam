@@ -99,11 +99,13 @@ Bookings are enquiry-based. The chauffeur-by-the-day calendar reads blocked date
 
 Chauffeur hires select dates directly on the calendar: choose one date for a one-day hire, or choose a start date and a later end date for multiple days. For a simple setup, add inclusive date ranges to `blockedDates` in `assets/js/pricing.js` using `YYYY-MM-DD` dates. For a Google Sheets CSV, create a sheet with `start` and `end` columns, format both as plain text, and publish the sheet as CSV. Dates can be `YYYY-MM-DD` or `DD/MM/YYYY` (ISO format is recommended). Paste the published CSV link into `availabilityCsv` in `assets/js/pricing.js` and make sure the link is publicly accessible and returns the latest CSV. The sheet and the manual ranges are both used.
 
-## Google Maps pickup suggestions
+## Address suggestions and automatic route pricing
 
-To enable Google Maps place suggestions for the chauffeur pick-up field, set `googleMapsApiKey` in `assets/js/pricing.js`. The Google Cloud project must have Maps JavaScript API and Places API (New) enabled, with billing configured. Restrict the browser key to your website's HTTP referrers and the APIs it needs. If Maps is unavailable, the form falls back to manual address entry.
+All address suggestions and manual-address geocoding use Geoapify. Create an API key in the [Geoapify dashboard](https://myprojects.geoapify.com/) and set `geoapifyApiKey` in `assets/js/pricing.js`. The site uses `https://api.geoapify.com/v1/geocode/autocomplete` for suggestions and Geoapify's `/v1/geocode/search` endpoint when an address is typed manually. Both requests use `filter=countrycode:za` to restrict results to South Africa and a Cape Town proximity bias. Geoapify is used for these browser requests because the ORS geocoding requests were blocked by CORS in the browser.
 
-Automatic prices require an OpenRouteService key in `orsKey`. The route includes the pick-up, each stop in order, and the finish (or the pick-up again if no finish is entered). The customer gets the total route distance and final estimate after selecting **Get my price**. Without this key, the form directs customers to contact you instead of accepting a manually entered distance.
+This is a static site, so the Geoapify key is visible to visitors in the page's network requests. Do not put a private or unrestricted key here. In the Geoapify dashboard, configure the key's allowed domains/referrers for your published site (and local development origin if needed) and enable only the required API. If the key is missing or suggestions cannot be loaded, customers can still enter a chauffeur pick-up address manually.
+
+OpenRouteService is still required for automatic route distances and estimates. Set its key in `orsKey` in `assets/js/pricing.js`; directions use `https://api.heigit.org/openrouteservice/v2/directions/driving-car` for multi-stop and return routes. This is the current HeiGIT host replacing the deprecated `api.openrouteservice.org` domain; existing ORS keys are supported by the new host. If the Geoapify key is missing or unavailable, customers can still enter addresses manually, but automatic address lookup and estimates will not work; contact us for a quote. If the ORS key is missing, address suggestions and geocoding still work, but automatic route prices cannot be calculated.
 
 ## Publishing
 

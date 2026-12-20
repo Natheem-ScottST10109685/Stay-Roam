@@ -1,11 +1,11 @@
 // PRICING RULES. Edit the numbers in window.PRICING to change every quote on the site.
 // Amounts are in rand.
 window.PRICING = {
-  // OpenRouteService key for address lookup and automatic driving routes.
+  // OpenRouteService key for automatic driving routes via api.heigit.org.
   // Add a key from openrouteservice.org; without one, automatic quotes are unavailable.
-  orsKey: "",
-  // Optional Google Maps Platform browser key for chauffeur pick-up suggestions.
-  googleMapsApiKey: "",
+  orsKey: "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6Ijc2YmU4YjQxYTYyNzQ0ZmRhNTczMzNlZjhhYzU0ZGMxIiwiaCI6Im11cm11cjY0In0=",
+  // Optional Geoapify browser key for chauffeur pick-up suggestions.
+  geoapifyApiKey: "a5ab08aa1bca439f9ca01a539506d544",
 
   // ---------- Availability: which days the Staria is already booked ----------
   // Easiest: keep a Google Sheet (columns: start, end) and paste its published CSV link here.

@@ -10,7 +10,7 @@
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const R = n => (n < 0 ? "-" : "") + "R" + Math.abs(Math.round(n)).toLocaleString("en-ZA");
   const wa = m => `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(m)}`;
-  const AIRPORT = { label: "Cape Town International Airport (CPT)", c: [18.6017, -33.9715] };
+  const AIRPORT = { label: "Cape Town International Airport (CPT)", c: [18.598498, -33.973045] };
   const hasKey = !!P.orsKey;
   const hasGeoapifyKey = !!(P.geoapifyApiKey && P.geoapifyApiKey.trim());
   const geoapifyUrl = (endpoint, text, limit) => {
@@ -392,8 +392,8 @@
       }
     }, 400));
   });
-  async function coord(el) {
-    const v = el.value.trim();
+  async function coord(address) {
+    const v = address.trim();
     if (v === AIRPORT.label) return AIRPORT.c;
     const cached = cache[v];
     if (validCoordinates(cached)) return cached;
@@ -450,21 +450,26 @@
     btn.disabled = true; btn.textContent = "Working it out…";
     try {
       const v = id => ($("#" + id) || {}).value || "";
-      const els = isDay
-        ? [$("#d-pickup"), ...$$("#bk-stops input"), $("#d-end").value.trim() ? $("#d-end") : $("#d-pickup")]
-        : [$("#t-from"), $("#t-to")];
       const d = isDay
-        ? { type: "day", date: v("d-date"), days: +v("d-days"), time: v("d-time"), hours: +v("d-hours"), guests: v("d-guests"), bags: v("d-bags"), pickup: v("d-pickup"), stops: $$("#bk-stops input").map(i => i.value), end: v("d-end") || "Return to pick-up" }
+        ? { type: "day", date: v("d-date"), days: +v("d-days"), time: v("d-time"), hours: +v("d-hours"), guests: v("d-guests"), bags: v("d-bags"), pickup: v("d-pickup"), stops: $$("#bk-stops input").map(i => i.value), end: v("d-end").trim() || "Return to pick-up", endAddress: v("d-end").trim() || v("d-pickup") }
         : { type: "transfer", date: v("t-date"), time: v("t-time"), guests: v("t-guests"), bags: v("t-bags"), from: v("t-from"), to: v("t-to"), dir: state.dir, ret: form.elements.trip.value === "return", rdate: v("r-date"), rtime: v("r-time") };
       if (isDay) d.endDate = addDays(d.date, d.days - 1);
       else {
         const taken = [d.date, d.ret ? d.rdate : ""].filter(x => x && blocked.has(x));
         if (taken.length) throw new Error(`The vehicle is already booked on ${taken.map(short).join(" and ")}, so we cannot take a transfer then. Please choose another date.`);
       }
-      const coords = []; for (const el of els) coords.push(await coord(el));
+      const addresses = isDay
+        ? [P.chauffeurBase, d.pickup, ...d.stops, d.endAddress, P.chauffeurBase]
+        : [d.from, d.to];
+      if (isDay && (!P.chauffeurBase || !P.chauffeurBase.trim())) {
+        throw new Error("The chauffeur base location is not configured. Please contact us for a quote.");
+      }
+      d.route = isDay ? [d.pickup, ...d.stops, d.endAddress] : [];
+      const coords = []; for (const address of addresses) coords.push(await coord(address));
       const { km, min } = await route(coords);
+      const totalKm = isDay ? km * d.days : km;
       const q = isDay
-        ? window.priceDay({ km, driveMin: min, stops: d.stops.length, hours: d.hours, time: d.time, days: d.days })
+        ? window.priceDay({ km: totalKm, driveMin: min, stops: d.stops.length, hours: d.hours, time: d.time, days: d.days })
         : window.priceTransfer({ km, legs: d.ret ? 2 : 1, times: [d.time, d.rtime] });
       showResult(d, q, km, min);
     } catch (x) {
@@ -479,16 +484,20 @@
   function itinerary(d) {
     if (d.type === "day") {
       const when = d.days > 1 ? `${nice(d.date)} to ${nice(d.endDate)} (${d.days} days)` : nice(d.date);
-      return [`Chauffeur by the day`, `Date: ${when}, pick-up at ${d.time}, ${d.hours} hours${d.days > 1 ? " per day" : ""}`, `Pick-up: ${d.pickup}`, ...d.stops.map((s, i) => `Stop ${i + 1}: ${s}`), `Finish: ${d.end}`, `Guests: ${d.guests}, bags: ${d.bags}`];
+      const distance = d.days > 1
+        ? `Calculated distance: ${d.routeKm.toFixed(1)} km per day × ${d.days} days = ${(d.routeKm * d.days).toFixed(1)} km total`
+        : `Calculated distance: ${d.routeKm.toFixed(1)} km`;
+      return [`Chauffeur by the day`, `Date: ${when}, pick-up at ${d.time}, ${d.hours} hours${d.days > 1 ? " per day" : ""}`, `Generated route${d.days > 1 ? " (repeated daily)" : ""}: ${d.route.join(" → ")}`, distance, `Pick-up: ${d.pickup}`, ...d.stops.map((s, i) => `Stop ${i + 1}: ${s}`), `Finish: ${d.end}`, `Guests: ${d.guests}, bags: ${d.bags}`];
     }
     return [`Airport transfer (${d.ret ? "return" : "one way"})`, `From: ${d.from}`, `To: ${d.to}`, `Date: ${nice(d.date)} at ${d.time}`, ...(d.ret ? [`Return: ${nice(d.rdate)} at ${d.rtime}`] : []), `Guests: ${d.guests}, bags: ${d.bags}`];
   }
   function showResult(d, q, km, min) {
+    if (d.type === "day") d.routeKm = km;
     const it = itinerary(d);
     const hrs = Math.floor(min / 60), mins = Math.round(min % 60);
     const body = q.needsQuote
       ? `<p class="note">${esc(q.reason)} Send the request below and we will reply with a price.</p>`
-      : `<p class="muted small">Driving distance about ${Math.ceil(km)} km, about ${hrs ? hrs + " h " : ""}${mins} min of driving.${q.hoursRaised ? ` We raised your booking to ${q.billedHours} hours because the route needs that long.` : ""}</p>
+      : `<p class="muted small">${d.type === "day" ? `Daily route driving time about ${hrs ? hrs + " h " : ""}${mins} min.` : `Driving distance about ${Math.ceil(km)} km, about ${hrs ? hrs + " h " : ""}${mins} min of driving.`}${q.hoursRaised ? ` We raised your booking to ${q.billedHours} hours because the route needs that long.` : ""}</p>
          <div class="table-scroll"><table class="bk-lines"><tbody>${q.lines.map(l => `<tr><td>${esc(l.label)}</td><td>${R(l.amount)}</td></tr>`).join("")}</tbody><tfoot><tr><th>Estimated total</th><th>${R(q.total)}</th></tr></tfoot></table></div>
          <p class="small muted">Per vehicle, up to 9 passengers. Tolls and parking are not included. This is an estimate. We confirm availability and the final price in writing before you pay.</p>`;
     result.innerHTML = `<div class="bk-res"><h3>Your estimate</h3><ul class="checks small">${it.map(l => `<li>${esc(l)}</li>`).join("")}</ul>${body}

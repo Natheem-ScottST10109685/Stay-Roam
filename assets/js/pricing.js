@@ -17,6 +17,7 @@ window.PRICING = {
   ],
 
   // ---------- Chauffeur by the day ----------
+  chauffeurBase: "126 Neethlingshof Street, Jakarandas, Kuils River, Cape Town, South Africa",
   dayRate: 1500,        // The vehicle for the day, covering the included hours and km below
   driverFee: 750,       // Added to every chauffeur day because a driver always comes with the vehicle
   includedHours: 8,     // The number of hours included in each day

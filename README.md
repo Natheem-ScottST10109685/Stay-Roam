@@ -107,6 +107,8 @@ This is a static site, so the Geoapify key is visible to visitors in the page's 
 
 OpenRouteService is still required for automatic route distances and estimates. Set its key in `orsKey` in `assets/js/pricing.js`; directions use `https://api.heigit.org/openrouteservice/v2/directions/driving-car` for multi-stop and return routes. This is the current HeiGIT host replacing the deprecated `api.openrouteservice.org` domain; existing ORS keys are supported by the new host. If the Geoapify key is missing or unavailable, customers can still enter addresses manually, but automatic address lookup and estimates will not work; contact us for a quote. If the ORS key is missing, address suggestions and geocoding still work, but automatic route prices cannot be calculated.
 
+Chauffeur-by-the-day routes start and finish at `chauffeurBase` in `assets/js/pricing.js`. The estimate includes the route from the base to the pick-up, through any stops, to the finish location (or back to the pick-up when no finish is entered), and back to the base. Multi-day hires repeat this daily route and calculate distance across all hired days. The generated route and calculated kilometres are shown in the estimate and booking request.
+
 ## Publishing
 
 Any static host works, for example Netlify, Cloudflare Pages, GitHub Pages or a standard web host. Upload the whole folder and point your domain at it.

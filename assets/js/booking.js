@@ -528,6 +528,7 @@
       if (!r.ok || !j.success) throw new Error(j.message || "Web3Forms rejected the request");
       st.innerHTML = `<h3>Request received</h3><p>Thank you. Your reference is <strong>${ref}</strong>.</p>
         <p>We will check the vehicle is free and reply by email or WhatsApp with our payment details. Please then pay by EFT using <strong>${ref}</strong> as the payment reference, and email or WhatsApp us your proof of payment.</p>
+        <p class="small muted">If you have not received a reply, please check your spam or junk email folder.</p>
         <p class="note small">Your dates are only reserved once your payment has reached our account. Until then another client may take them.</p><div class="actions">${waBtn}${emailBtn}</div>`;
       f.hidden = true;
     } catch (x) {

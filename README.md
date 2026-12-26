@@ -111,7 +111,7 @@ Chauffeur-by-the-day routes start and finish at `chauffeurBase` in `assets/js/pr
 
 ## Publishing
 
-Any static host works, for example Netlify, Cloudflare Pages, GitHub Pages or a standard web host. Upload the whole folder and point your domain at it.
+Any static host works, for example Netlify, Cloudflare Pages, GitHub Pages or a standard web host. Upload the whole folder and point `stayandroam.org` at it. The canonical URLs in the HTML pages use `https://stayandroam.org`.
 
 ## Known limitations
 

@@ -2,6 +2,7 @@
 // Items marked TODO are placeholders. Do not invent details: leave them until confirmed.
 window.SITE = {
   name: "Stay & Roam", // site name, used in page titles
+  domain: "https://stayandroam.org",
   whatsapp: "27671224554",          
   email: "StayAndRoam1@gmail.com",            
   phone: "+27 67 122 4554",              

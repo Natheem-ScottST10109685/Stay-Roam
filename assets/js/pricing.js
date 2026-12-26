@@ -6,6 +6,10 @@ window.PRICING = {
   orsKey: "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6Ijc2YmU4YjQxYTYyNzQ0ZmRhNTczMzNlZjhhYzU0ZGMxIiwiaCI6Im11cm11cjY0In0=",
   // Optional Geoapify browser key for chauffeur pick-up suggestions.
   geoapifyApiKey: "a5ab08aa1bca439f9ca01a539506d544",
+  // Optional Google Maps Places key for enhanced chauffeur pick-up suggestions.
+  // Leave empty to use the standard address field and ORS lookup.
+  googleMapsApiKey: "",
+  avgSpeedKmh: 60,      // Used only when automatic route pricing is disabled.
 
   // ---------- Availability: which days the Staria is already booked ----------
   // Easiest: keep a Google Sheet (columns: start, end) and paste its published CSV link here.
